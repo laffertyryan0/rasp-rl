@@ -1,21 +1,15 @@
-# Autonomous Dev Template
+# RASP-R1
 
-Reusable AI-led development via NanoBot, scheduled GitHub Actions and human-reviewed pull requests. The template is itself a project that agents can improve. No project-specific code or training credentials are bundled.
+Reinforcement-learned RASP program synthesis for memory-efficient transformer algorithms and language modeling. Built on the reusable autonomous development template.
 
-## Bootstrap
+- `AGENTS.md`: generic agent operating manual (inherited unchanged).
+- `project/MISSION.md`: research objective and scientific design.
+- `project/ROADMAP.md`: milestone sequence.
+- `project/STATE.md`: handoff and current task.
+- `project/DECISIONS.md`: research choices and approval boundaries.
+- `docs/RESEARCH.md`: technical research notes.
+- `docs/AUTOMATION.md`: inherited setup and security runbook.
 
-1. Create a GitHub repository from these files (including `.github/`); use `main`. See `docs/AUTOMATION.md` for commands and owner settings. Keep Actions disabled or `AGENT_ENABLED=false` until configured.
-2. For a different project, fork the repo or use GitHub's template feature, then replace `project/MISSION.md`, `project/ROADMAP.md`, `project/STATE.md`, `project/DECISIONS.md`, `project/check.sh` and optionally this README. Add source/tests. Keep `AGENTS.md` generic.
-3. Run `python3 -m unittest discover -s automation/tests -v` and `bash project/check.sh`.
-4. Set branch protection, capped API credentials and repository variables as described in the runbook. Enable Actions, manually dispatch development, check the resulting PR, approve CI if needed, and merge only after review.
+Run `bash project/check.sh` for project tests and `python3 -m unittest discover -s automation/tests -v` for generic automation checks. The initial implementation is only a package skeleton. The first agent task is the typed causal RASP DSL. No live Tinker execution or paid experiments are authorized.
 
-## Layout
-
-- `AGENTS.md`: cross-agent operating contract; read this first.
-- `project/`: project mission, roadmap, persistent state, owner decisions and test entry point.
-- `automation/`: NanoBot launcher, export and trusted publication logic, generic tests.
-- `.github/workflows/`: scheduled development, secret-free verification/CI, disabled paid-execution placeholder.
-- `src/`, `tests/`: domain code/tests.
-- `docs/AUTOMATION.md`: deployment and control-plane maintenance.
-
-A normal PR may change project files. Workflow/harness/control changes are converted to inert review artifacts; the owner promotes them separately. The system does not automatically merge or spend on experiments. There is no live provider/GitHub validation yet; external hard caps and owner settings are prerequisites.
+Configure your fork independently following `docs/AUTOMATION.md`. Keep generic automation unchanged unless making reviewed control-plane improvements. Use the same PR workflow for development and record owner feedback in project state.

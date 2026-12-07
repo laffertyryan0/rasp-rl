@@ -1,0 +1,3 @@
+# Experiments
+
+No live execution is enabled. Store proposals under `experiments/proposals/` and results under `experiments/results/` after actual authorized runs. A proposal must document hypothesis, model and endpoint, dataset version/license, code SHA, token/step/candidate and duration limits, all cost categories (including checkpoint storage), maximum authorized spend, termination conditions, reproducibility and metrics. Distinguish free-token eligibility from total cost. Never add live keys to development or CI. Paid execution must remain disabled until a trusted separately approved executor exists.

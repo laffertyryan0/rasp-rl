@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Project-specific validation entry point. No secrets or paid calls here.
 set -euo pipefail
+export PYTHONPATH="$(pwd)/src${PYTHONPATH:+:$PYTHONPATH}"
 python3 -m unittest discover -s tests -v
