@@ -14,11 +14,17 @@ Milestone 1 (DSL specification and AST/types) is implemented:
 
 Design choices recorded for review: `aggregate` accepts numeric sequences only and returns `seq<float>`; bool-to-number conversion is explicit via `indicator`; `selector_not` is full-matrix complement and therefore non-causal; `prefix_sum` is the only non-standard RASP extension. Default limits: 256 nodes, depth 32, sequence length 4096 (runtime enforcement is milestone 2), integer literals up to 2^63-1.
 
+Milestone 2 parser slice is implemented:
+
+- `src/rasp_r1/parser.py`: bounded tokenizer and recursive-descent parser for the `spec.GRAMMAR` S-expressions. It builds AST nodes directly (no `eval`/`exec`, imports or arbitrary objects), supports every primitive, bool/int/float/JSON-string literals, optional `causal`/`full_sequence` mode, and `:causal` flags. `ParseError` (a `DSLError`) reports line/column. Source size is capped at 1,000,000 characters and expression nesting at 256 by default; both fail cleanly before Python recursion/memory limits.
+- `parse_program(source)` validates by default through `Program.validate()`; `validate=False` returns the raw AST. `parse_expression(source)` parses one expression without validation. Exports added to `src/rasp_r1/__init__.py`; `docs/DSL.md` now documents the parser.
+- `tests/test_parser.py` covers all documented examples, every primitive, literals/escapes, key/query orientation, mode and causal flags, token locations, syntax errors, nesting limits, and parser/validation integration (non-causal rejection, custom node limits, integer literal bounds).
+
 Actual local results on this revision:
 
-- `bash project/check.sh`: 54 tests, OK.
+- `bash project/check.sh`: 75 tests, OK.
 - `python3 -m unittest discover -s automation/tests -v`: 19 tests, OK (automation unchanged).
 
-**Next coding task:** milestone 2 — implement the S-expression parser and bounded deterministic interpreter/verifier for this AST. Enforce `max_sequence_length`, step/workspace bounds, empty selections, duplicate tokens and boundary indices; add independent reference functions and randomized/adversarial verifier tests, including causal prefix invariance. Keep all execution local and credential-free.
+**Next coding task:** milestone 2 — implement the bounded deterministic interpreter/verifier for parsed and validated ASTs. Enforce `max_sequence_length`, step/workspace bounds, empty selections, duplicate tokens and boundary indices; add independent reference functions and randomized/adversarial verifier tests, including causal prefix invariance. Keep all execution local and credential-free.
 
 Owner-only deployment checks: confirm external cap, branch protection and first successful PR. Local implementation and tests may proceed without waiting for those confirmations. Verify Tinker free-tier availability and exact limits before proposing live training. Paid research remains disabled. See project/DECISIONS.md and ROADMAP.md.

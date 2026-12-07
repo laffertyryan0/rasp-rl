@@ -1,10 +1,11 @@
 # RASP-R1 DSL specification (v0.1)
 
-Status: **milestone 1 — specification and AST/types only**. A parser, type
-checker driver and bounded deterministic interpreter are later milestones.
-The AST in `src/rasp_r1/ast.py` is the authoritative executable surface; this
-document defines its intended semantics. Generated programs must never be
-executed as Python.
+Status: **milestone 1 (specification/AST/types) and the milestone 2
+S-expression parser are implemented**. The bounded deterministic
+interpreter/verifier is the remaining milestone 2 work. The AST in
+`src/rasp_r1/ast.py` is the authoritative executable surface; this document
+defines its intended semantics. Generated programs must never be executed as
+Python.
 
 ## Design boundaries
 
@@ -20,7 +21,7 @@ executed as Python.
 
 ## Grammar
 
-The future parser will use the S-expression grammar in
+The parser in `src/rasp_r1/parser.py` implements the S-expression grammar in
 `src/rasp_r1/spec.py` (`GRAMMAR`). Sketch:
 
 ```text
@@ -188,10 +189,19 @@ Inclusive prefix sum of position indices (uses the extension):
 
 ## Validation and tests
 
-`Program.validate()` checks name/mode/limits, node count, depth, integer literal
-bounds, body type, and causal-mode compliance. Unit tests in `tests/` cover
-scalar/sequence/selector typing, broadcasting, numeric promotion, key/query
-orientation, empty-selection defaults at the type/semantics level, causal
-propagation, selector logic, extension reporting, and resource-limit
-rejection. Parser, interpreter, randomized differential and adversarial
-verifier tests belong to milestone 2.
+`parse_program(source)` parses a complete `(program ...)` form and calls
+`Program.validate()` by default; `validate=False` returns the raw AST.
+`parse_expression(source)` parses one expression without validation.
+`ParseError` reports line/column for syntax errors. Parser source-size and
+nesting bounds (1,000,000 characters and 256 nested expressions by default)
+fail cleanly before Python recursion or memory limits. `Program.validate()`
+checks name/mode/limits, node count, depth, integer literal bounds, body type,
+and causal-mode compliance.
+
+Unit tests in `tests/` cover scalar/sequence/selector typing, broadcasting,
+numeric promotion, key/query orientation, empty-selection defaults at the
+type/semantics level, causal propagation, selector logic, extension
+reporting, resource-limit rejection, and parser behavior (all primitives,
+documented examples, literals, modes, causal flags, syntax errors and
+parser/validation integration). The interpreter, randomized differential and
+adversarial verifier tests remain milestone 2 work.

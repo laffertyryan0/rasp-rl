@@ -1,7 +1,8 @@
 """RASP-R1: typed causal RASP program synthesis.
 
 Milestone 1 exposes the DSL specification, AST and static type checker.
-Parsing and bounded interpretation are intentionally not implemented yet.
+The bounded S-expression parser is implemented; interpretation is not
+implemented yet.
 """
 
 from .ast import (
@@ -35,6 +36,7 @@ from .ast import (
     infer_type,
     walk,
 )
+from .parser import ParseError, parse_expression, parse_program
 from .spec import EXTENSION_PRIMITIVES, GRAMMAR, PRIMITIVES, STANDARD_PRIMITIVES
 from .types import (
     BOOL,
@@ -65,6 +67,7 @@ __all__ = [
     "Literal",
     "Map",
     "Mode",
+    "ParseError",
     "PRIMITIVES",
     "Predicate",
     "PrefixSum",
@@ -90,5 +93,7 @@ __all__ = [
     "depth",
     "extensions_used",
     "infer_type",
+    "parse_expression",
+    "parse_program",
     "walk",
 ]
