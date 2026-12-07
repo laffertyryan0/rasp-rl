@@ -205,3 +205,11 @@ reporting, resource-limit rejection, and parser behavior (all primitives,
 documented examples, literals, modes, causal flags, syntax errors and
 parser/validation integration). The interpreter, randomized differential and
 adversarial verifier tests remain milestone 2 work.
+
+## Future representation
+
+The v0.1 AST is the bounded executable surface, not the final model IR.
+Reusable modules, learned parameters, vector/tensor state and multiple compiler
+backends will be introduced through versioned lower IRs and execution plans as
+described in `docs/RESEARCH.md`. Those future layers do not change v0.1
+semantics and are not implemented by the current parser/AST.
