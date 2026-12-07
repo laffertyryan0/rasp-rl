@@ -1,1 +1,72 @@
-"""RASP-R1 research package; DSL and interpreter are future milestones."""
+"""RASP-R1 research package: typed DSL specification, AST, and type checker.
+
+The parser and bounded interpreter are later milestones.  Generated programs
+are AST data and are never executed as Python.
+"""
+
+from .checker import check_program, format_type, measure_ast, type_of
+from .dsl import (
+    BOOL,
+    INT,
+    RAT,
+    SELECTOR,
+    Aggregate,
+    BinaryOp,
+    Const,
+    DslError,
+    DslType,
+    Expr,
+    Indices,
+    Map,
+    Mode,
+    Predicate,
+    Program,
+    ScalarType,
+    Select,
+    SelectorAnd,
+    SelectorNot,
+    SelectorOr,
+    SelectorType,
+    SelectorWidth,
+    SeqType,
+    SequenceMap,
+    Tokens,
+    TypeCheckError,
+    UnaryOp,
+    ValidationError,
+)
+
+__all__ = [
+    "BOOL",
+    "INT",
+    "RAT",
+    "SELECTOR",
+    "Aggregate",
+    "BinaryOp",
+    "Const",
+    "DslError",
+    "DslType",
+    "Expr",
+    "Indices",
+    "Map",
+    "Mode",
+    "Predicate",
+    "Program",
+    "ScalarType",
+    "Select",
+    "SelectorAnd",
+    "SelectorNot",
+    "SelectorOr",
+    "SelectorType",
+    "SelectorWidth",
+    "SeqType",
+    "SequenceMap",
+    "Tokens",
+    "TypeCheckError",
+    "UnaryOp",
+    "ValidationError",
+    "check_program",
+    "format_type",
+    "measure_ast",
+    "type_of",
+]
