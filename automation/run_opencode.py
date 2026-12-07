@@ -14,6 +14,10 @@ PROMPT = ('Read AGENTS.md and project/{MISSION,ROADMAP,STATE,DECISIONS}.md. '
           'Owner deployment checks and unavailable training credentials do not block local code development. '
           'Run bash project/check.sh and for automation changes python3 -m unittest discover -s automation/tests -v. '
           'Fix failures, update project/STATE.md with actual results and next task, and inspect git status --short. '
+          'Before finishing, write .agent-pr-summary.json at the workspace root using a JSON object with string fields '
+          'summary (what and why), changes (main implementation details), tests (actual commands and results), '
+          'risks (limitations and review priorities), next_steps (remaining work). '
+          'Keep each field concise and factual; no secrets. This is PR metadata, not a source change. '
           'Never publish, access secrets, start live training, or authorize spending. '
           'Changes to automation are inert proposals for owner promotion.')
 

@@ -26,7 +26,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           count=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json headRefName,isCrossRepository --jq '[.[] | select(.isCrossRepository == false and (.headRefName | startswith("agent/")))] | length')
-          if [ "$count" = 0 ]; then echo 'proceed=true' >> "$GITHUB_OUTPUT"; fi
+          if [ "$count" = 0 ]; then
+            echo 'proceed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$count open agent PR(s); skipping development."
+          fi
       - name: Check API configuration (no API calls)
         if: steps.gate.outputs.proceed == 'true'
         env:
@@ -40,24 +44,19 @@ jobs:
               exit 1
             fi
           done
-      - name: Install NanoBot and bubblewrap (no API credentials)
+      - name: Build pinned OpenCode container (no API credentials)
         if: steps.gate.outputs.proceed == 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap
-          python -m venv "$RUNNER_TEMP/nanobot-venv"
-          "$RUNNER_TEMP/nanobot-venv/bin/python" -m pip install 'nanobot-ai==0.4.2'
-          test_home=$(mktemp -d)
-          HOME="$test_home" "$RUNNER_TEMP/nanobot-venv/bin/python" -I -c 'import nanobot; print(nanobot.__file__)'
-          HOME="$test_home" "$RUNNER_TEMP/nanobot-venv/bin/nanobot" agent --help
-          rm -rf "$test_home"
-          echo "$RUNNER_TEMP/nanobot-venv/bin" >> "$GITHUB_PATH"
-      - name: Run NanoBot with shell and file tools
+          docker build -t autonomous-opencode:2.4.5 -f automation/Dockerfile.opencode automation
+          docker run --rm autonomous-opencode:2.4.5 opencode run --help
+      - name: Run OpenCode with shell and file tools
         if: steps.gate.outputs.proceed == 'true'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          OPENAI_CONTEXT_TOKENS: ${{ vars.OPENAI_CONTEXT_TOKENS }}
+          OPENAI_OUTPUT_TOKENS: ${{ vars.OPENAI_OUTPUT_TOKENS }}
         run: |
           mkdir "$RUNNER_TEMP/work"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/work"
@@ -65,15 +64,22 @@ jobs:
           git init -q
           git add .
           git -c user.name=baseline -c user.email=baseline@example.invalid commit -qm baseline
-          WORKSPACE="$PWD" python -I "$GITHUB_WORKSPACE/automation/run_nanobot.py"
+          WORKSPACE="$PWD" python -I "$GITHUB_WORKSPACE/automation/run_opencode.py"
       - name: Export inert changes using trusted code
         if: steps.gate.outputs.proceed == 'true'
-        run: WORKSPACE="$RUNNER_TEMP/work" python "$GITHUB_WORKSPACE/automation/export.py" "$RUNNER_TEMP/proposal.json"
+        run: |
+          WORKSPACE="$RUNNER_TEMP/work" python "$GITHUB_WORKSPACE/automation/export.py" "$RUNNER_TEMP/proposal.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); print("Publishable paths:", *sorted(d), sep="\n"); sys.exit(0 if d else "No publishable changes: inspect OpenCode tool output and candidate status.")' "$RUNNER_TEMP/proposal.json"
+      - name: Collect agent PR notes (data only)
+        if: steps.gate.outputs.proceed == 'true'
+        run: python "$GITHUB_WORKSPACE/automation/pr_summary.py" collect "$RUNNER_TEMP/work" "$RUNNER_TEMP/pr-notes.json"
       - uses: actions/upload-artifact@v4
         if: steps.gate.outputs.proceed == 'true'
         with:
           name: proposal
-          path: ${{ runner.temp }}/proposal.json
+          path: |
+            ${{ runner.temp }}/proposal.json
+            ${{ runner.temp }}/pr-notes.json
           retention-days: 3
   verify:
     needs: propose
@@ -123,11 +129,12 @@ jobs:
         run: |
           if [ "$(git ls-remote origin "refs/heads/$BASE" | cut -f1)" != "$GITHUB_SHA" ]; then echo "Default branch moved; discard stale proposal."; exit 1; fi
           git add --all
-          if git diff --cached --quiet; then exit 0; fi
+          if git diff --cached --quiet; then echo "::error::No publishable changes after applying proposal."; exit 1; fi
+          python automation/pr_summary.py build "$RUNNER_TEMP/pr-notes.json" "$RUNNER_TEMP/pr-body.md"
           git config user.name 'autonomous-dev[bot]'
           git config user.email 'autonomous-dev@users.noreply.github.com'
           branch="agent/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git commit -m 'Agent: proposed development changes'
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$branch" --title 'Agent development proposal' --body 'Automated proposal. Review all changes, run CI, and merge only if acceptable. Workflow/control changes are inert JSON text proposals under docs/workflow-proposals/. NanoBot may have run local tests; verify the independent CI results.'
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$branch" --title 'Agent development proposal' --body-file "$RUNNER_TEMP/pr-body.md"

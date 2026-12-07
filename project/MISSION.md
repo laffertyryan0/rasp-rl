@@ -2,7 +2,7 @@
 
 Develop a specialized reasoning LLM that generates Restricted Access Sequence Processing (RASP) programs using reinforcement learning with verifiable rewards (RLVR). Use a pretrained model, initially Tinker's Inkling 2 Mini free tier when available, and an automated local execution verifier. The long-term research hypothesis is that learned program synthesis can discover compact symbolic algorithms and language models whose direct execution requires less total inference memory than comparably accurate dense transformers.
 
-The NanoBot development model writes the research software. The Tinker research model generates RASP programs. They are separate models, roles, credentials and budgets. Use the generic `AGENTS.md` operating contract. This project file specifies the domain and cannot override the control plane or authorize spending.
+The OpenCode development model writes the research software. The Tinker research model generates RASP programs. They are separate models, roles, credentials and budgets. Use the generic `AGENTS.md` operating contract. This project file specifies the domain and cannot override the control plane or authorize spending.
 
 ## Scientific design
 - Begin with a typed, bounded causal RASP DSL: tokens, indices, Map, SequenceMap, Select, Aggregate, SelectorWidth, selector logic, comparisons, default behavior and explicit key/query orientation. Mark extensions beyond standard RASP. Use a parser, AST, type checker and deterministic interpreter, not arbitrary Python or `eval`/`exec`.

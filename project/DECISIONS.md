@@ -1,7 +1,7 @@
 # Research decisions and owner approval boundaries
 
 ## Established direction
-- AI-led development via NanoBot with shell, scheduled Actions and human-reviewed PRs. Improve generic automation in upstream where appropriate.
+- AI-led development via OpenCode with shell, scheduled Actions and human-reviewed PRs. Improve generic automation in upstream where appropriate.
 - Research objective: RLVR specialization of a pretrained program-generating LLM, followed by efficient RASP-native language model synthesis. Use Tinker with Inkling 2 Mini free tier as initial candidate, subject to verification.
 - Candidate model ID from prior planning: `thinkingmachines/Inkling-2-Mini:peft:65536:free`. Verify against current official model list before use. Never substitute a paid model silently.
 - Python initially; direct bounded interpreter before Tracr compilation. Mock all remote integrations first. All verifier tests run without credentials or paid calls.

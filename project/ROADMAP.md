@@ -1,8 +1,8 @@
 # Research roadmap — RASP-R1
 
-Each scheduled run selects one bounded task. Keep milestones testable and update STATE.md. Do not skip ahead to paid training.
+Each scheduled run selects one bounded task. Keep milestones testable and update STATE.md. Do not skip ahead to paid training. Milestone 0 is an owner-only deployment check, not a prerequisite to local coding; start milestone 1 immediately.
 
-- [ ] **0 — Automation smoke test.** Owner confirms external cap, GitHub branch protections, NanoBot shell, tests and PR cycle. Generic improvements go upstream as inert proposals.
+- [ ] **0 — Automation smoke test.** Owner confirms external cap, GitHub branch protections, OpenCode shell, tests and PR cycle. Generic improvements go upstream as inert proposals.
 - [ ] **1 — DSL specification and AST.** Define minimal typed causal language, grammar, scalar/sequence/selector types, allowed functions, semantics and resource limits. First coding task: spec and AST/type tests.
 - [ ] **2 — Interpreter and verifier.** Parse, type-check, execute bounded programs; reject invalid or noncausal constructs; independent references and randomized tests.
 - [ ] **3 — Benchmark/curriculum.** Procedural program/task generation, natural-language task prompts, held-out families and lengths, scoring and pass@k. Save seeds and benchmark hashes.
