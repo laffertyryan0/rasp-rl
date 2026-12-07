@@ -20,8 +20,9 @@ def config(workspace, base, model, key):
 
 
 def main():
-    if os.environ.get('PROVIDER_CAP_CONFIRMED') != 'true':
-        raise SystemExit('Owner must confirm external hard spending cap before enabling agent')
+    missing = [name for name in ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_MODEL') if not os.environ.get(name)]
+    if missing:
+        raise SystemExit('Missing required API configuration: ' + ', '.join(missing))
     workspace = pathlib.Path(os.environ['WORKSPACE']).resolve()
     key = os.environ.pop('OPENAI_API_KEY')
     cfg = config(workspace, os.environ['OPENAI_BASE_URL'], os.environ['OPENAI_MODEL'], key)

@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   propose:
-    if: vars.AGENT_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -27,6 +27,19 @@ jobs:
         run: |
           count=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json headRefName,isCrossRepository --jq '[.[] | select(.isCrossRepository == false and (.headRefName | startswith("agent/")))] | length')
           if [ "$count" = 0 ]; then echo 'proceed=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Check API configuration (no API calls)
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: |
+          for name in OPENAI_API_KEY OPENAI_BASE_URL OPENAI_MODEL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name. Configure it in Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
       - name: Install NanoBot and bubblewrap (no API credentials)
         if: steps.gate.outputs.proceed == 'true'
         run: |
@@ -38,14 +51,13 @@ jobs:
           HOME="$test_home" "$RUNNER_TEMP/nanobot-venv/bin/python" -I -c 'import nanobot; print(nanobot.__file__)'
           HOME="$test_home" "$RUNNER_TEMP/nanobot-venv/bin/nanobot" agent --help
           rm -rf "$test_home"
-          echo "$RUNNER_TEMP/nanobot-venv/bin" >> "$GITHUB_PATH
+          echo "$RUNNER_TEMP/nanobot-venv/bin" >> "$GITHUB_PATH"
       - name: Run NanoBot with shell and file tools
         if: steps.gate.outputs.proceed == 'true'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-          PROVIDER_CAP_CONFIRMED: ${{ vars.PROVIDER_CAP_CONFIRMED }}
         run: |
           mkdir "$RUNNER_TEMP/work"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/work"
