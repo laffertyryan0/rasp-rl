@@ -32,8 +32,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bubblewrap
-          python -m pip install 'nanobot-ai==0.4.2'
-          nanobot agent --help
+          python -m venv "$RUNNER_TEMP/nanobot-venv"
+          "$RUNNER_TEMP/nanobot-venv/bin/python" -m pip install 'nanobot-ai==0.4.2'
+          test_home=$(mktemp -d)
+          HOME="$test_home" "$RUNNER_TEMP/nanobot-venv/bin/python" -I -c 'import nanobot; print(nanobot.__file__)'
+          HOME="$test_home" "$RUNNER_TEMP/nanobot-venv/bin/nanobot" agent --help
+          rm -rf "$test_home"
+          echo "$RUNNER_TEMP/nanobot-venv/bin" >> "$GITHUB_PATH
       - name: Run NanoBot with shell and file tools
         if: steps.gate.outputs.proceed == 'true'
         env:
