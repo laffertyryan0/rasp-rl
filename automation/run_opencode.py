@@ -61,6 +61,11 @@ def main():
     cfg = config(os.environ['OPENAI_BASE_URL'], os.environ['OPENAI_MODEL'],
                  int(os.environ.get('OPENAI_CONTEXT_TOKENS') or '131072'),
                  int(os.environ.get('OPENAI_OUTPUT_TOKENS') or '16384'))
+    prompt = PROMPT
+    if os.environ.get('AGENT_FEEDBACK_FILE'):
+        prompt = pathlib.Path(os.environ['AGENT_FEEDBACK_FILE']).read_text(encoding='utf-8')
+        if len(prompt) > 150000:
+            raise ValueError('feedback prompt too large')
     name = 'autonomous-opencode-' + uuid.uuid4().hex[:12]
     with tempfile.TemporaryDirectory(prefix='opencode-config-') as directory:
         path = pathlib.Path(directory) / 'opencode.json'
@@ -74,7 +79,7 @@ def main():
                '--workdir', '/workspace', '-e', 'OPENAI_API_KEY',
                '-e', 'HOME=/tmp/opencode-home', '-e', 'CI=true', IMAGE,
                'bash', '-c', 'mkdir -p "$HOME"; exec opencode run --standalone --model development/coder --agent build "$1"',
-               'opencode-launch', PROMPT]
+               'opencode-launch', prompt]
         # The key is passed by name, not as a CLI argument. It IS accessible to shell tools.
         # The container has no runner mount, Docker socket, GH token or training credentials.
         env = {k: os.environ[k] for k in ('PATH', 'HOME', 'OPENAI_API_KEY') if k in os.environ}
