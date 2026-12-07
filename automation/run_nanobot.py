@@ -11,7 +11,7 @@ def config(workspace, base, model, key):
         raise ValueError('Missing model or API key')
     return {'providers': {'custom': {'apiBase': base, 'apiKey': key, 'api': {'supportedApis': ['chat_completions'], 'preferredApi': 'chat_completions'}}},
             'modelPresets': {'development': {'provider': 'custom', 'model': model,
-                                             'maxTokens': 4096, 'contextWindowTokens': 32768}},
+                                             'maxTokens': 4096, 'contextWindowTokens': 128000}},
             'agents': {'defaults': {'workspace': str(workspace), 'modelPreset': 'development',
                                     'fallbackModels': []}},
             'tools': {'restrictToWorkspace': True,
