@@ -1,0 +1,116 @@
+name: Autonomous development
+on:
+  schedule:
+    - cron: '17 0,4,8,12,16,20 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: autonomous-development
+  cancel-in-progress: false
+jobs:
+  propose:
+    if: vars.AGENT_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      proceed: ${{ steps.gate.outputs.proceed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json headRefName,isCrossRepository --jq '[.[] | select(.isCrossRepository == false and (.headRefName | startswith("agent/")))] | length')
+          if [ "$count" = 0 ]; then echo 'proceed=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Install NanoBot and bubblewrap (no API credentials)
+        if: steps.gate.outputs.proceed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          python -m pip install 'nanobot-ai==0.4.2'
+          nanobot agent --help
+      - name: Run NanoBot with shell and file tools
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          PROVIDER_CAP_CONFIRMED: ${{ vars.PROVIDER_CAP_CONFIRMED }}
+        run: |
+          mkdir "$RUNNER_TEMP/work"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/work"
+          cd "$RUNNER_TEMP/work"
+          git init -q
+          git add .
+          git -c user.name=baseline -c user.email=baseline@example.invalid commit -qm baseline
+          WORKSPACE="$PWD" python -I "$GITHUB_WORKSPACE/automation/run_nanobot.py"
+      - name: Export inert changes using trusted code
+        if: steps.gate.outputs.proceed == 'true'
+        run: WORKSPACE="$RUNNER_TEMP/work" python "$GITHUB_WORKSPACE/automation/export.py" "$RUNNER_TEMP/proposal.json"
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.proceed == 'true'
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal.json
+          retention-days: 3
+  verify:
+    needs: propose
+    if: needs.propose.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposal
+          path: ${{ runner.temp }}
+      - name: Apply candidate as data
+        run: python automation/publish.py "$RUNNER_TEMP/proposal.json"
+      - name: Verify without API or write credentials
+        run: |
+          python -m unittest discover -s automation/tests -v
+          bash project/check.sh
+  publish:
+    needs: [propose, verify]
+    if: needs.propose.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposal
+          path: ${{ runner.temp }}
+      - name: Apply as data; never execute candidate files
+        run: |
+          python automation/publish.py "$RUNNER_TEMP/proposal.json"
+      - name: Open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$(git ls-remote origin "refs/heads/$BASE" | cut -f1)" != "$GITHUB_SHA" ]; then echo "Default branch moved; discard stale proposal."; exit 1; fi
+          git add --all
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'autonomous-dev[bot]'
+          git config user.email 'autonomous-dev@users.noreply.github.com'
+          branch="agent/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git commit -m 'Agent: proposed development changes'
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$branch" --title 'Agent development proposal' --body 'Automated proposal. Review all changes, run CI, and merge only if acceptable. Workflow/control changes are inert JSON text proposals under docs/workflow-proposals/. NanoBot may have run local tests; verify the independent CI results.'
