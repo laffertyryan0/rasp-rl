@@ -20,6 +20,14 @@ Milestone 2 parser slice is implemented:
 - `parse_program(source)` validates by default through `Program.validate()`; `validate=False` returns the raw AST. `parse_expression(source)` parses one expression without validation. Exports added to `src/rasp_r1/__init__.py`; `docs/DSL.md` now documents the parser.
 - `tests/test_parser.py` covers all documented examples, every primitive, literals/escapes, key/query orientation, mode and causal flags, token locations, syntax errors, nesting limits, and parser/validation integration (non-causal rejection, custom node limits, integer literal bounds).
 
+Milestone 2 interpreter/verifier slice is implemented:
+
+- `src/rasp_r1/interpreter.py`: deterministic direct AST interpreter (no `eval`/`exec`) for every primitive. Inputs must be token strings; empty inputs are valid. `execute`/`execute_source` return an `ExecutionResult` with values, mode, extensions, steps and workspace accounting. Selector matrices use exact integer bit rows.
+- Runtime bounds: `Program.limits.max_sequence_length` is enforced; new `RuntimeLimits` adds `max_steps` (default 1,000,000) and `max_workspace_cells` (default 4,000,000). Workspace accounting is cumulative materialization: a selector over `n` positions charges `n*n` cells, so dense selectors fail cleanly before memory exhaustion. Integer results are checked against `max_abs_int`; non-finite float results raise `NumericError`. Runtime errors are `DSLError` subclasses (`InputError`, `NumericError`, `RuntimeLimitError`, `ExecutionError`).
+- `verify_causal_prefix` compares a full execution against independent prefix executions with exact equality and returns a `PrefixInvarianceReport`. It checks every prefix up to 64 tokens by default, then a bounded sample including empty/full (and singleton when at least three checks are requested). It detects full-sequence dependence in a non-causal program.
+- `src/rasp_r1/reference.py`: independent task-level reference functions (no parser/interpreter calls) for previous-index, occurrence count, prefix sum, occurrence-average lookup, full-sequence count, and selector logic. `REFERENCE_PROGRAMS` pairs each with its DSL source.
+- `tests/test_interpreter.py`: primitive semantics, empty selections, duplicate tokens, boundary indices, exact int/float behavior, runtime limits, malformed inputs, invalid programs, overflow, non-finite floats, workspace/step bounds, package exports, fixed and seeded randomized differential tests over held-out lengths (including 0, 1, 31/32/33, 63/64/65), and prefix-invariance tests.
+
 Architecture documentation update (owner-requested scalability review, this revision):
 
 - `docs/RESEARCH.md` now defines the layered path from the bounded surface AST to a future module/graph IR, tensor/model IR and backend/execution plans. It records known v0.1 scaling limits, reusable acyclic modules, symbolic parameter/buffer references, explicit shapes/dtypes, separation of boolean selectors from real-valued/softmax attention, backend capability/conformance contracts, hierarchical-synthesis limits, outer-RL versus inner-gradient training, and full inference/training memory accounting. These are design constraints only; no advanced runtime or IR features were implemented.
@@ -29,9 +37,9 @@ Architecture documentation update (owner-requested scalability review, this revi
 
 Actual local results on this revision:
 
-- `bash project/check.sh`: 78 tests, OK.
-- `python3 -m unittest discover -s automation/tests -v`: 19 tests, OK (automation unchanged).
+- `bash project/check.sh`: 102 tests, OK.
+- `python3 -m unittest discover -s automation/tests -v`: 21 tests, OK (automation unchanged).
 
-**Next coding task:** milestone 2 — implement the bounded deterministic interpreter/verifier for parsed and validated ASTs. Enforce `max_sequence_length`, step/workspace bounds, empty selections, duplicate tokens and boundary indices; add independent reference functions and randomized/adversarial verifier tests, including causal prefix invariance. Keep all execution local and credential-free. After that, milestone 3 is the time-boxed Tracr compilation spike; do not start large compiled-model synthesis or advanced IR implementation early.
+**Next coding task:** milestone 3 — the time-boxed Tracr compilation feasibility spike. Compile a small supported subset (for example `indices`, comparisons/`select`, `aggregate`, `selector_width`, and simple maps) with Tracr if it is already available locally; otherwise document the unavailable dependency and produce the capability report from the bounded interpreter side without network installs or paid calls. Differential-test compiled output against the independent reference functions/interpreter, and record supported primitives, shape/length restrictions, numerical tolerances, unsupported constructs, compile cost and artifact size. Do not make Tracr the system IR, start large compiled-model synthesis, or begin benchmark/curriculum work early.
 
 Owner-only deployment checks: confirm external cap, branch protection and first successful PR. Local implementation and tests may proceed without waiting for those confirmations. Verify Tinker free-tier availability and exact limits before proposing live training. Paid research remains disabled. See project/DECISIONS.md and ROADMAP.md.

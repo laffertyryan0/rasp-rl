@@ -2,8 +2,8 @@
 
 This module defines the *entire* executable surface of generated programs.
 There is deliberately no ``eval``/``exec`` path, no imports, no I/O and no
-unbounded loop construct.  Parsing and interpretation are later milestones;
-this module is the stable, testable AST and type layer they will consume.
+unbounded loop construct.  The parser and bounded interpreter consume this
+stable, testable AST and type layer.
 
 Explicit key/query orientation
 ------------------------------
@@ -414,8 +414,8 @@ class ResourceLimits:
     """Static and runtime bounds for a single program.
 
     ``max_nodes`` and ``max_depth`` are checked here.  ``max_sequence_length``
-    is a runtime bound for the future interpreter; it is recorded in the AST
-    layer so programs and benchmarks share one explicit budget.
+    is enforced at runtime by the bounded interpreter; it is recorded in the
+    AST layer so programs and benchmarks share one explicit budget.
     """
 
     max_nodes: int = 256

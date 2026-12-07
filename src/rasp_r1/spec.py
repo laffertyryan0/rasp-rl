@@ -65,7 +65,7 @@ PRIMITIVE_BY_NAME = {primitive.name: primitive for primitive in PRIMITIVES}
 STANDARD_PRIMITIVES = tuple(p.name for p in PRIMITIVES if p.standard_rasp)
 EXTENSION_PRIMITIVES = tuple(p.name for p in PRIMITIVES if not p.standard_rasp)
 
-# EBNF for the future parser.  Expressions are written in a prefix-free
+# EBNF for the parser.  Expressions are written in a prefix-free
 # S-expression-like form so the grammar stays unambiguous and easy to bound.
 GRAMMAR = r"""
 program     = "(program", IDENT, [ "causal" | "full_sequence" ], expr, ")" ;

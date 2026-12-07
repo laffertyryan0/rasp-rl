@@ -1,11 +1,10 @@
 # RASP-R1 DSL specification (v0.1)
 
 Status: **milestone 1 (specification/AST/types) and the milestone 2
-S-expression parser are implemented**. The bounded deterministic
-interpreter/verifier is the remaining milestone 2 work. The AST in
-`src/rasp_r1/ast.py` is the authoritative executable surface; this document
-defines its intended semantics. Generated programs must never be executed as
-Python.
+S-expression parser and bounded deterministic interpreter/verifier are
+implemented**. The AST in `src/rasp_r1/ast.py` is the authoritative executable
+surface; this document defines its intended semantics. Generated programs must
+never be executed as Python.
 
 ## Design boundaries
 
@@ -137,7 +136,7 @@ restore causality when the other operand is causal.
 ## Numeric semantics
 
 - `int` is mathematical integer arithmetic, subject to the literal bound and
-  future interpreter step/overflow bounds. No division is provided.
+  runtime step/overflow bounds. No division is provided.
 - `float` is IEEE-754 binary64 with finite literals only. NaN and infinities
   are rejected at the AST boundary. The interpreter must use deterministic
   operations and document any reduction-order dependence.
@@ -156,8 +155,43 @@ restore causality when the other operand is causal.
 | `max_abs_int` | 2^63 - 1 | static literal magnitude |
 | `max_sequence_length` | 4096 | runtime interpreter bound (milestone 2) |
 
-Limits must be positive integers. Future milestones will add runtime step,
-workspace and output bounds; they must not be weakened silently.
+Limits must be positive integers.
+
+## Interpreter and verifier
+
+`src/rasp_r1/interpreter.py` executes validated ASTs directly; it never uses
+Python `eval`/`exec`. `execute(program, tokens)` returns an `ExecutionResult`
+with the output sequence and deterministic step/workspace accounting.
+`execute_source(source, tokens)` parses, validates and executes one program.
+Inputs must be token strings; empty inputs are valid and produce empty output
+sequences.
+
+Runtime bounds are explicit and are not silently weakened:
+
+| Bound | Default | Meaning |
+| --- | --- | --- |
+| `max_sequence_length` | 4096 | Input length, from `Program.limits` |
+| `max_steps` | 1,000,000 | Primitive evaluations plus element/selector operations |
+| `max_workspace_cells` | 4,000,000 | Cumulative materialized sequence/selector cells |
+
+A selector over `n` positions charges `n * n` workspace cells even though the
+implementation stores rows as integer bit sets. This conservative accounting
+keeps dense selectors bounded. `RuntimeLimits` can be tightened per execution;
+the program's static limits remain authoritative. Integer arithmetic results
+are checked against `max_abs_int`, and non-finite float results are rejected.
+
+`verify_causal_prefix(program, tokens)` executes the full input and independent
+prefix executions, then compares each prefix output exactly with the
+corresponding full-output prefix. It returns a `PrefixInvarianceReport`; a
+non-causal program can be shown to fail the check. By default every prefix is
+checked up to 64 tokens, then a bounded sample always including empty and full
+prefixes (and the singleton when at least three checks are requested).
+
+`src/rasp_r1/reference.py` contains independent task-level reference functions
+(no parser or interpreter calls) for previous-index, occurrence-count,
+prefix-sum, lookup/average, full-sequence counting and selector-logic families.
+Randomized differential tests compare exact outputs on duplicate-heavy tokens,
+empty inputs, boundary indices and held-out lengths.
 
 ## Examples
 
@@ -201,10 +235,13 @@ and causal-mode compliance.
 Unit tests in `tests/` cover scalar/sequence/selector typing, broadcasting,
 numeric promotion, key/query orientation, empty-selection defaults at the
 type/semantics level, causal propagation, selector logic, extension
-reporting, resource-limit rejection, and parser behavior (all primitives,
+reporting, resource-limit rejection, parser behavior (all primitives,
 documented examples, literals, modes, causal flags, syntax errors and
-parser/validation integration). The interpreter, randomized differential and
-adversarial verifier tests remain milestone 2 work.
+parser/validation integration), interpreter semantics, runtime bounds,
+randomized differential checks against independent references, causal prefix
+invariance, and adversarial verifier cases (invalid programs, malformed
+inputs, overflow, non-finite floats, dense-selector workspace and step
+limits).
 
 ## Future representation
 

@@ -1,8 +1,7 @@
 """RASP-R1: typed causal RASP program synthesis.
 
-Milestone 1 exposes the DSL specification, AST and static type checker.
-The bounded S-expression parser is implemented; interpretation is not
-implemented yet.
+Milestones 1 and 2 expose the DSL specification, AST/static type checker,
+bounded S-expression parser, deterministic interpreter and verifier.
 """
 
 from .ast import (
@@ -36,6 +35,19 @@ from .ast import (
     infer_type,
     walk,
 )
+from .interpreter import (
+    DEFAULT_RUNTIME_LIMITS,
+    ExecutionError,
+    ExecutionResult,
+    InputError,
+    NumericError,
+    PrefixInvarianceReport,
+    RuntimeLimitError,
+    RuntimeLimits,
+    execute,
+    execute_source,
+    verify_causal_prefix,
+)
 from .parser import ParseError, parse_expression, parse_program
 from .spec import EXTENSION_PRIMITIVES, GRAMMAR, PRIMITIVES, STANDARD_PRIMITIVES
 from .types import (
@@ -55,25 +67,33 @@ __all__ = [
     "BinaryFunction",
     "BOOL",
     "DEFAULT_LIMITS",
+    "DEFAULT_RUNTIME_LIMITS",
     "DSL_VERSION",
     "DSLError",
     "DSLTypeError",
     "EXTENSION_PRIMITIVES",
+    "ExecutionError",
+    "ExecutionResult",
     "Expr",
     "FLOAT",
     "GRAMMAR",
     "INT",
     "Indices",
+    "InputError",
     "Literal",
     "Map",
     "Mode",
+    "NumericError",
     "ParseError",
     "PRIMITIVES",
     "Predicate",
+    "PrefixInvarianceReport",
     "PrefixSum",
     "Program",
     "ResourceLimitError",
     "ResourceLimits",
+    "RuntimeLimitError",
+    "RuntimeLimits",
     "STANDARD_PRIMITIVES",
     "ScalarKind",
     "ScalarType",
@@ -91,9 +111,12 @@ __all__ = [
     "UnaryFunction",
     "children",
     "depth",
+    "execute",
+    "execute_source",
     "extensions_used",
     "infer_type",
     "parse_expression",
     "parse_program",
+    "verify_causal_prefix",
     "walk",
 ]
