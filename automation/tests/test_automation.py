@@ -1,4 +1,6 @@
 import json
+import os
+from unittest.mock import patch
 import pathlib
 import subprocess
 import sys
@@ -9,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import agent
 import export
 import publish
-from run_nanobot import config
+from run_opencode import config, main as launch
 
 
 class Controls(unittest.TestCase):
@@ -32,13 +34,41 @@ class Controls(unittest.TestCase):
             with self.subTest(p=p), self.assertRaises(ValueError):
                 agent.path_for(p)
 
-    def test_nanobot_config(self):
-        c = config(agent.ROOT, 'https://example.com/v1', 'model', 'test-key')
-        self.assertTrue(c['tools']['exec']['enable'])
-        self.assertEqual(c['tools']['exec']['sandbox'], 'bwrap')
-        self.assertEqual(c['agents']['defaults']['fallbackModels'], [])
+    def test_opencode_config(self):
+        c = config('https://example.com/v1', 'amazon/ergo-1.0')
+        self.assertEqual(c['model'], 'development/coder')
+        p = c['providers']['development']
+        self.assertEqual(p['package'], '@opencode/ai/providers/openai-compatible')
+        self.assertEqual(p['settings']['apiKey'], '{env:OPENAI_API_KEY}')
+        self.assertEqual(p['models']['coder']['modelID'], 'amazon/ergo-1.0')
+        self.assertTrue(p['models']['coder']['capabilities']['tools'])
+        self.assertEqual(p['models']['coder']['limit']['context'], 131072)
+        self.assertTrue(c['compaction']['auto'])
+        self.assertEqual(config('https://example.com/v1', 'm', 1000000, 16384)['providers']['development']['models']['coder']['limit']['context'], 1000000)
+        for bad in ['http://example.com', 'https://example.com/v1/chat/completions', 'https://user:pass@example.com']:
+            with self.assertRaises(ValueError):
+                config(bad, 'model')
         with self.assertRaises(ValueError):
-            config(agent.ROOT, 'http://example.com', 'model', 'key')
+            config('https://example.com', 'm', 1024, 4096)
+
+    def test_launcher_isolates_credentials_and_uses_pinned_image(self):
+        (agent.ROOT / '.git').mkdir()
+        environment = {'WORKSPACE': str(agent.ROOT), 'OPENAI_API_KEY': 'dummy-key',
+                       'OPENAI_BASE_URL': 'https://example.com/v1', 'OPENAI_MODEL': 'provider/model',
+                       'GH_TOKEN': 'never-pass', 'TINKER_API_KEY': 'never-pass', 'PATH': '/usr/bin'}
+        with patch.dict(os.environ, environment, clear=True), patch('run_opencode.subprocess.run') as run:
+            launch()
+        self.assertEqual(run.call_count, 2)
+        call = run.call_args_list[0]
+        cmd = call.args[0]
+        self.assertIn('autonomous-opencode:2.4.5', cmd)
+        self.assertIn('--cap-drop=ALL', cmd)
+        self.assertNotIn('dummy-key', ' '.join(cmd))
+        self.assertNotIn('GH_TOKEN', call.kwargs['env'])
+        self.assertNotIn('TINKER_API_KEY', call.kwargs['env'])
+        self.assertIn('readonly', ' '.join(cmd))
+        self.assertEqual(call.kwargs['timeout'], 900)
+        self.assertEqual(run.call_args_list[1].args[0][:3], ['docker', 'rm', '-f'])
 
     def test_active_and_inert(self):
         self.apply({'.github/workflows/dev.yml': 'danger', 'src/a.py': 'ok', 'automation/agent.py': 'proposal'})
