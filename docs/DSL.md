@@ -1,0 +1,197 @@
+# RASP-R1 DSL specification (v0.1)
+
+Status: **milestone 1 — specification and AST/types only**. A parser, type
+checker driver and bounded deterministic interpreter are later milestones.
+The AST in `src/rasp_r1/ast.py` is the authoritative executable surface; this
+document defines its intended semantics. Generated programs must never be
+executed as Python.
+
+## Design boundaries
+
+- Typed, bounded, deterministic, causal-aware RASP. No imports, I/O, network,
+  `eval`/`exec`, unrestricted lambdas, mutable state or unbounded loops.
+- Standard RASP primitives are distinguished from RASP-R1 extensions.
+  `prefix_sum` is currently the only extension; `Program.extensions()` and
+  `spec.EXTENSION_PRIMITIVES` report extension use.
+- Full-sequence and causal programs are separate modes. A causal program is
+  rejected unless its body type is causal.
+- Accuracy/correctness is established before any program-size or efficiency
+  objective.
+
+## Grammar
+
+The future parser will use the S-expression grammar in
+`src/rasp_r1/spec.py` (`GRAMMAR`). Sketch:
+
+```text
+(program NAME [causal|full_sequence] EXPR)
+
+EXPR := BOOL | INT | FLOAT | STRING
+      | (tokens) | (indices)
+      | (map UNARY EXPR)
+      | (sequence_map BINARY EXPR EXPR)
+      | (select EXPR EXPR PREDICATE [:causal BOOL])
+      | (aggregate EXPR EXPR)
+      | (selector_width EXPR)
+      | (selector_and EXPR EXPR)
+      | (selector_or EXPR EXPR)
+      | (selector_not EXPR)
+      | (prefix_sum EXPR)
+```
+
+`STRING` literals are token constants. There are no variable bindings, loops,
+function definitions, or arbitrary function calls.
+
+## Types
+
+| Type | Meaning |
+| --- | --- |
+| `bool`, `int`, `float`, `token` | Scalar types. Tokens are opaque categorical values. |
+| `seq<T; causal>` / `seq<T; noncausal>` | One scalar of type `T` per input position. |
+| `selector<causal>` / `selector<noncausal>` | Boolean matrix over query/key positions. |
+
+`causal` is a conservative static property: a causal value at position `i`
+depends only on input positions `0..i`. `noncausal` means "may depend on the
+future". Scalars are always position-independent constants/results.
+
+There are no implicit bool/token-to-number conversions. Use
+`(map indicator bool_expr)` to obtain an `int` 0/1 sequence.
+
+## Primitive semantics
+
+### Inputs and constants
+
+- `(tokens)`: input token sequence, `seq<token; causal>`.
+- `(indices)`: `[0, 1, ..., n-1]`, `seq<int; causal>`.
+- Literals: `bool`, finite `int`, finite `float`, or token string.
+
+### Elementwise operations
+
+- `(map neg x)`: numeric negation, preserving `int`/`float`.
+- `(map not x)`: boolean negation.
+- `(map indicator x)`: `bool -> int` (false 0, true 1).
+- `(sequence_map add|sub|mul x y)`: numeric arithmetic. `int` with `float`
+  promotes to `float`; otherwise the numeric type is preserved.
+- `(sequence_map eq|ne x y)`: equality for numeric, bool, or token operands.
+- `(sequence_map lt|le|gt|ge x y)`: numeric ordering.
+- `(sequence_map and|or x y)`: boolean logic.
+- A scalar operand is broadcast when the other operand is a sequence. If both
+  operands are sequences, the result is causal only when both are causal.
+
+### Selectors and aggregation
+
+`(select keys queries PREDICATE [:causal BOOL])` has explicit orientation:
+
+```text
+selector[i, j] = PREDICATE(keys[j], queries[i])
+```
+
+With `:causal true` (the default), only entries with `j <= i` are visible;
+entries with `j > i` are forced false.
+Key/query element types must be comparable for `eq`/`ne`, or numeric for
+ordering predicates. A selector is causal only if the causal mask is enabled
+*and* both key and query sequences are causal.
+
+`(aggregate selector values)` requires a numeric sequence `values` and returns
+`seq<float>`:
+
+```text
+out[i] = sum_j selector[i, j] * values[j] / sum_j selector[i, j]
+out[i] = 0.0                     when no key is visible (RASP default)
+```
+
+`(selector_width selector)` returns `seq<int>`, the number of visible keys per
+query position (0 for an empty selection).
+
+### Selector logic
+
+- `(selector_and a b)`: intersection. Causal if **either** input is causal,
+  because a causal input has no future entries to intersect.
+- `(selector_or a b)`: union. Causal only if **both** inputs are causal.
+- `(selector_not a)`: full-matrix complement, hence non-causal. A causal
+  complement is expressible as
+  `(selector_and (selector_not a) (select (indices) (indices) le :causal true))`.
+
+### Extension
+
+`(prefix_sum x)` is a RASP-R1 extension, not a standard RASP primitive. It
+returns the inclusive prefix sum of a numeric sequence, preserving `int`/`float`
+and the input's causality. It is bounded by the same node/depth/sequence
+limits as every other primitive.
+
+## Causality and modes
+
+A program declares `causal` (default) or `full_sequence` mode.
+
+- `causal`: the body must be a causal sequence. This is the mode for causal
+  prefix tasks and prefix-invariance testing.
+- `full_sequence`: non-causal bodies are allowed, for example a
+  `selector_not` or an unmasked `select`. Use this for bidirectional tasks.
+
+The type checker propagates causality through every primitive. A non-causal
+sequence can never become causal by passing through `map`, `sequence_map`,
+`aggregate`, `selector_width`, or `prefix_sum`; only selector intersection can
+restore causality when the other operand is causal.
+
+## Numeric semantics
+
+- `int` is mathematical integer arithmetic, subject to the literal bound and
+  future interpreter step/overflow bounds. No division is provided.
+- `float` is IEEE-754 binary64 with finite literals only. NaN and infinities
+  are rejected at the AST boundary. The interpreter must use deterministic
+  operations and document any reduction-order dependence.
+- `aggregate` always returns `float`, including for `int` inputs, because a
+  weighted average need not be integral. Empty selections return `0.0`.
+- `selector_width` returns `int`.
+
+## Resource limits
+
+`ResourceLimits` defaults (per program):
+
+| Limit | Default | Enforcement |
+| --- | --- | --- |
+| `max_nodes` | 256 | static, `Program.validate()` |
+| `max_depth` | 32 | static, `Program.validate()` |
+| `max_abs_int` | 2^63 - 1 | static literal magnitude |
+| `max_sequence_length` | 4096 | runtime interpreter bound (milestone 2) |
+
+Limits must be positive integers. Future milestones will add runtime step,
+workspace and output bounds; they must not be weakened silently.
+
+## Examples
+
+Copy the previous position index (causal), with position 0 defaulting to the
+RASP zero value because no key is visible:
+
+```text
+(program previous_index causal
+  (aggregate
+    (select (indices) (sequence_map sub (indices) 1) eq :causal true)
+    (indices)))
+```
+
+Count occurrences of the current token up to and including the current
+position (causal):
+
+```text
+(program occurrence_count_so_far causal
+  (selector_width
+    (select (tokens) (tokens) eq :causal true)))
+```
+
+Inclusive prefix sum of position indices (uses the extension):
+
+```text
+(program prefix_index_sum causal
+  (prefix_sum (indices)))
+```
+
+## Validation and tests
+
+`Program.validate()` checks name/mode/limits, node count, depth, integer literal
+bounds, body type, and causal-mode compliance. Unit tests in `tests/` cover
+scalar/sequence/selector typing, broadcasting, numeric promotion, key/query
+orientation, empty-selection defaults at the type/semantics level, causal
+propagation, selector logic, extension reporting, and resource-limit
+rejection. Parser, interpreter, randomized differential and adversarial
+verifier tests belong to milestone 2.
