@@ -91,6 +91,14 @@ the full benchmark/curriculum**:
 - stop with a capability report rather than expanding the DSL or compiler scope
   to force a fit.
 
+The first local spike (2026-12-08) found Tracr/JAX/Haiku/NumPy unavailable and
+made no network install. `src/rasp_r1/backends.py` now provides the candidate
+subset analysis, import-free availability probe, compilation gate and
+backend-independent differential conformance harness;
+`docs/TRACR_FEASIBILITY.md` records the explicitly unverified capability report
+and the measurements a future real compile must supply. No compiled artifact,
+compile time or Tracr numerical agreement is claimed.
+
 Every later backend needs a conformance suite against the reference semantics,
 plus declared operator/dtype/shape support, version and determinism behavior.
 Approximate floating-point agreement must state tolerances. Large compiled-model

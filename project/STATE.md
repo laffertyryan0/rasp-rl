@@ -28,6 +28,42 @@ Milestone 2 interpreter/verifier slice is implemented:
 - `src/rasp_r1/reference.py`: independent task-level reference functions (no parser/interpreter calls) for previous-index, occurrence count, prefix sum, occurrence-average lookup, full-sequence count, and selector logic. `REFERENCE_PROGRAMS` pairs each with its DSL source.
 - `tests/test_interpreter.py`: primitive semantics, empty selections, duplicate tokens, boundary indices, exact int/float behavior, runtime limits, malformed inputs, invalid programs, overflow, non-finite floats, workspace/step bounds, package exports, fixed and seeded randomized differential tests over held-out lengths (including 0, 1, 31/32/33, 63/64/65), and prefix-invariance tests.
 
+Milestone 3 (time-boxed Tracr compilation feasibility spike) is closed with a
+negative/blocked compilation result and a reusable local verification layer:
+
+- Local probe on 2026-12-08 found `tracr`, `jax`, `haiku` and `numpy` all
+  unavailable. No network install, live call, credential access or spending was
+  attempted. No compiled artifact, compile time, artifact size or Tracr
+  numerical agreement is claimed.
+- `src/rasp_r1/backends.py`: `analyze_program` reports primitives, extensions,
+  output type, token literals, integer-literal magnitude and candidate-subset
+  issues with AST paths. The initial candidate subset is standard RASP-shaped
+  bool/int/token programs; `prefix_sum`, `selector_not` and float literals are
+  excluded pending verified backend semantics (a scoping decision, not a claim
+  about Tracr).
+- `tracr_availability()` is an import-free dependency probe;
+  `tracr_capability_report()` is explicitly `locally_verified=False`;
+  `compile_with_tracr(...)` rejects out-of-subset programs, invalid static
+  lengths/vocabularies and missing dependencies, and refuses to claim a compile
+  even if dependencies appear until a real adapter is implemented.
+- `compare_values`/`run_conformance` provide backend-independent differential
+  testing against the independent interpreter with exact bool/int/token
+  semantics, explicit `atol`/`rtol`, an `allow_int_float` policy, per-case
+  mismatch locations, backend exception capture, and adapter-supplied (never
+  invented) compile-time/artifact-size fields.
+  `standard_conformance_cases()` covers every candidate primitive plus empty,
+  singleton, duplicate-token, mixed/distinct-token and 32-token boundary cases.
+- `docs/TRACR_FEASIBILITY.md` records the actual dependency result, candidate
+  subset, exclusions and the measurements a future real compile must supply.
+  `docs/RESEARCH.md` and `project/ROADMAP.md` link the report; milestones 2
+  and 3 are marked complete (milestone 3 as a time-boxed spike, not a
+  successful compilation).
+- `tests/test_backends.py` covers capability analysis, candidate coverage,
+  dependency/capability reporting, compile gates, comparison/tolerance
+  semantics, oracle and deliberately lossy/broken backends, exception capture,
+  standard-case filtering and package exports.
+  `tests/test_research_docs.py` guards the feasibility report and roadmap link.
+
 Architecture documentation update (owner-requested scalability review, this revision):
 
 - `docs/RESEARCH.md` now defines the layered path from the bounded surface AST to a future module/graph IR, tensor/model IR and backend/execution plans. It records known v0.1 scaling limits, reusable acyclic modules, symbolic parameter/buffer references, explicit shapes/dtypes, separation of boolean selectors from real-valued/softmax attention, backend capability/conformance contracts, hierarchical-synthesis limits, outer-RL versus inner-gradient training, and full inference/training memory accounting. These are design constraints only; no advanced runtime or IR features were implemented.
@@ -37,9 +73,20 @@ Architecture documentation update (owner-requested scalability review, this revi
 
 Actual local results on this revision:
 
-- `bash project/check.sh`: 102 tests, OK.
+- `bash project/check.sh`: 131 tests, OK.
 - `python3 -m unittest discover -s automation/tests -v`: 21 tests, OK (automation unchanged).
 
-**Next coding task:** milestone 3 — the time-boxed Tracr compilation feasibility spike. Compile a small supported subset (for example `indices`, comparisons/`select`, `aggregate`, `selector_width`, and simple maps) with Tracr if it is already available locally; otherwise document the unavailable dependency and produce the capability report from the bounded interpreter side without network installs or paid calls. Differential-test compiled output against the independent reference functions/interpreter, and record supported primitives, shape/length restrictions, numerical tolerances, unsupported constructs, compile cost and artifact size. Do not make Tracr the system IR, start large compiled-model synthesis, or begin benchmark/curriculum work early.
+**Next coding task:** milestone 4 — benchmark/curriculum, first bounded slice.
+Define versioned task-family specifications and deterministic procedural
+generators for a few existing reference families (for example shifts/previous
+index, counting/occurrence, prefix sums, lookup/average occurrence, selector
+logic), with explicit train/held-out family and length splits, saved seeds and
+benchmark hashes. Add verifier-backed scoring (exact correctness first,
+pass@1/pass@k utilities for candidate sets) using the existing bounded
+interpreter/reference functions, plus tests for determinism, split isolation,
+hash stability and scoring edge cases. Do not call models, start training, or
+add efficiency/size rewards before correctness. Keep generated programs within
+the existing DSL/resource limits and preserve the milestone 3 backend
+conformance layer for later compiled-backend evaluation.
 
 Owner-only deployment checks: confirm external cap, branch protection and first successful PR. Local implementation and tests may proceed without waiting for those confirmations. Verify Tinker free-tier availability and exact limits before proposing live training. Paid research remains disabled. See project/DECISIONS.md and ROADMAP.md.

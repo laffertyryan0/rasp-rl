@@ -55,6 +55,20 @@ class ResearchArchitectureDocsTests(unittest.TestCase):
         ):
             self.assertIn(phrase, text)
 
+    def test_compilation_spike_records_unavailable_dependency_and_harness(self):
+        text = _read("docs", "TRACR_FEASIBILITY.md")
+        for phrase in (
+            "not installed",
+            "No network install",
+            "BackendUnavailableError",
+            "standard_conformance_cases",
+            "locally_verified=False",
+            "No compiled artifact",
+        ):
+            self.assertIn(phrase, text)
+        roadmap = _read("project", "ROADMAP.md")
+        self.assertIn("docs/TRACR_FEASIBILITY.md", roadmap)
+
 
 if __name__ == "__main__":
     unittest.main()

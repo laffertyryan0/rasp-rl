@@ -2,6 +2,8 @@
 
 Milestones 1 and 2 expose the DSL specification, AST/static type checker,
 bounded S-expression parser, deterministic interpreter and verifier.
+Milestone 3 adds backend capability analysis and differential conformance
+tooling for the time-boxed compilation feasibility spike.
 """
 
 from .ast import (
@@ -49,6 +51,31 @@ from .interpreter import (
     verify_causal_prefix,
 )
 from .parser import ParseError, parse_expression, parse_program
+from .backends import (
+    EXACT_TOLERANCE,
+    TRACR_CANDIDATE_PRIMITIVES,
+    TRACR_EXCLUDED_CONSTRUCTS,
+    BackendAvailability,
+    BackendError,
+    BackendUnavailableError,
+    ConformanceCase,
+    ConformanceCaseResult,
+    ConformanceReport,
+    ConstructIssue,
+    DependencyStatus,
+    ProgramRequirements,
+    Tolerance,
+    TracrCapabilityReport,
+    UnsupportedConstructError,
+    ValueComparison,
+    analyze_program,
+    compare_values,
+    compile_with_tracr,
+    run_conformance,
+    standard_conformance_cases,
+    tracr_availability,
+    tracr_capability_report,
+)
 from .spec import EXTENSION_PRIMITIVES, GRAMMAR, PRIMITIVES, STANDARD_PRIMITIVES
 from .types import (
     BOOL,
@@ -64,13 +91,22 @@ from .types import (
 
 __all__ = [
     "Aggregate",
+    "BackendAvailability",
+    "BackendError",
+    "BackendUnavailableError",
     "BinaryFunction",
     "BOOL",
+    "ConformanceCase",
+    "ConformanceCaseResult",
+    "ConformanceReport",
+    "ConstructIssue",
     "DEFAULT_LIMITS",
     "DEFAULT_RUNTIME_LIMITS",
     "DSL_VERSION",
     "DSLError",
     "DSLTypeError",
+    "DependencyStatus",
+    "EXACT_TOLERANCE",
     "EXTENSION_PRIMITIVES",
     "ExecutionError",
     "ExecutionResult",
@@ -90,6 +126,7 @@ __all__ = [
     "PrefixInvarianceReport",
     "PrefixSum",
     "Program",
+    "ProgramRequirements",
     "ResourceLimitError",
     "ResourceLimits",
     "RuntimeLimitError",
@@ -105,11 +142,20 @@ __all__ = [
     "SelectorWidth",
     "SequenceMap",
     "SequenceType",
+    "TRACR_CANDIDATE_PRIMITIVES",
+    "TRACR_EXCLUDED_CONSTRUCTS",
     "TOKEN",
+    "Tolerance",
     "Tokens",
+    "TracrCapabilityReport",
     "Type",
     "UnaryFunction",
+    "UnsupportedConstructError",
+    "ValueComparison",
+    "analyze_program",
     "children",
+    "compare_values",
+    "compile_with_tracr",
     "depth",
     "execute",
     "execute_source",
@@ -117,6 +163,10 @@ __all__ = [
     "infer_type",
     "parse_expression",
     "parse_program",
+    "run_conformance",
+    "standard_conformance_cases",
+    "tracr_availability",
+    "tracr_capability_report",
     "verify_causal_prefix",
     "walk",
 ]
