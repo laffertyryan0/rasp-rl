@@ -2,6 +2,8 @@
 
 Milestones 1 and 2 expose the DSL specification, AST/static type checker,
 bounded S-expression parser, deterministic interpreter and verifier.
+Milestone 3 adds the local, fail-closed Tracr capability/conformance slice;
+no Tracr compilation has been performed in this environment.
 """
 
 from .ast import (
@@ -48,6 +50,20 @@ from .interpreter import (
     execute_source,
     verify_causal_prefix,
 )
+from .backends.tracr_spike import (
+    ConformanceReport,
+    TracrAvailability,
+    TracrCapabilityReport,
+    TracrPlan,
+    TracrUnavailableError,
+    UnsupportedProgramError,
+    analyze_tracr_support,
+    build_tracr_plan,
+    compile_tracr,
+    run_tracr_conformance,
+    standard_tracr_conformance_cases,
+    tracr_availability,
+)
 from .parser import ParseError, parse_expression, parse_program
 from .spec import EXTENSION_PRIMITIVES, GRAMMAR, PRIMITIVES, STANDARD_PRIMITIVES
 from .types import (
@@ -70,6 +86,7 @@ __all__ = [
     "DEFAULT_RUNTIME_LIMITS",
     "DSL_VERSION",
     "DSLError",
+    "ConformanceReport",
     "DSLTypeError",
     "EXTENSION_PRIMITIVES",
     "ExecutionError",
@@ -107,9 +124,17 @@ __all__ = [
     "SequenceType",
     "TOKEN",
     "Tokens",
+    "TracrAvailability",
+    "TracrCapabilityReport",
+    "TracrPlan",
+    "TracrUnavailableError",
     "Type",
     "UnaryFunction",
+    "UnsupportedProgramError",
+    "analyze_tracr_support",
+    "build_tracr_plan",
     "children",
+    "compile_tracr",
     "depth",
     "execute",
     "execute_source",
@@ -117,6 +142,9 @@ __all__ = [
     "infer_type",
     "parse_expression",
     "parse_program",
+    "run_tracr_conformance",
+    "standard_tracr_conformance_cases",
+    "tracr_availability",
     "verify_causal_prefix",
     "walk",
 ]
