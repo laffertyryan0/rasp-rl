@@ -2,6 +2,8 @@
 
 Milestones 1 and 2 expose the DSL specification, AST/static type checker,
 bounded S-expression parser, deterministic interpreter and verifier.
+Milestone 3 adds the optional Tracr backend capability report and the
+differential conformance harness; no Tracr dependency is required.
 """
 
 from .ast import (
@@ -50,6 +52,25 @@ from .interpreter import (
 )
 from .parser import ParseError, parse_expression, parse_program
 from .spec import EXTENSION_PRIMITIVES, GRAMMAR, PRIMITIVES, STANDARD_PRIMITIVES
+from .tracr_backend import (
+    DEFAULT_ATOL,
+    DEFAULT_RTOL,
+    TRACR_BACKEND,
+    TRACR_BACKEND_VERSION,
+    TRACR_RESTRICTIONS,
+    BackendUnavailableError,
+    CapabilityReport,
+    ConformanceMismatch,
+    ConformanceReport,
+    ConstructReport,
+    SupportLevel,
+    UnsupportedConstructError,
+    analyze_program,
+    compile_program,
+    conformance_cases,
+    differential_test,
+    tracr_available,
+)
 from .types import (
     BOOL,
     FLOAT,
@@ -64,9 +85,16 @@ from .types import (
 
 __all__ = [
     "Aggregate",
+    "BackendUnavailableError",
     "BinaryFunction",
     "BOOL",
+    "CapabilityReport",
+    "ConformanceMismatch",
+    "ConformanceReport",
+    "ConstructReport",
+    "DEFAULT_ATOL",
     "DEFAULT_LIMITS",
+    "DEFAULT_RTOL",
     "DEFAULT_RUNTIME_LIMITS",
     "DSL_VERSION",
     "DSLError",
@@ -105,18 +133,28 @@ __all__ = [
     "SelectorWidth",
     "SequenceMap",
     "SequenceType",
+    "SupportLevel",
+    "TRACR_BACKEND",
+    "TRACR_BACKEND_VERSION",
+    "TRACR_RESTRICTIONS",
     "TOKEN",
     "Tokens",
     "Type",
     "UnaryFunction",
+    "UnsupportedConstructError",
+    "analyze_program",
     "children",
+    "compile_program",
+    "conformance_cases",
     "depth",
+    "differential_test",
     "execute",
     "execute_source",
     "extensions_used",
     "infer_type",
     "parse_expression",
     "parse_program",
+    "tracr_available",
     "verify_causal_prefix",
     "walk",
 ]

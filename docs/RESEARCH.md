@@ -96,6 +96,15 @@ plus declared operator/dtype/shape support, version and determinism behavior.
 Approximate floating-point agreement must state tolerances. Large compiled-model
 synthesis and learned-parameter training remain later optimization work.
 
+The milestone-3 spike concluded with `docs/TRACR.md`: Tracr/JAX/Haiku are not
+installed in the development container, so no compilation or cost/size
+measurement was claimed. The locally verified deliverables are the
+conservative capability classification in `src/rasp_r1/tracr_backend.py` and a
+differential conformance harness. Seven of eight reference programs are in the
+subset; `prefix_sum` is explicitly unsupported. Enabling the compile adapter
+requires a separate optional, pinned Tracr environment and does not block the
+benchmark milestone.
+
 ## Direct execution and total memory accounting
 
 Use the simple bounded interpreter as the correctness oracle. Later optimized

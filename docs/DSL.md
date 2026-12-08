@@ -4,7 +4,9 @@ Status: **milestone 1 (specification/AST/types) and the milestone 2
 S-expression parser and bounded deterministic interpreter/verifier are
 implemented**. The AST in `src/rasp_r1/ast.py` is the authoritative executable
 surface; this document defines its intended semantics. Generated programs must
-never be executed as Python.
+never be executed as Python. The milestone-3 optional Tracr capability report
+is in `docs/TRACR.md`; Tracr is a capability-limited backend, not the system
+IR.
 
 ## Design boundaries
 

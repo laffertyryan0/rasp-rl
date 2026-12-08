@@ -9,6 +9,7 @@ Reinforcement-learned RASP program synthesis for memory-efficient transformer al
 - `project/DECISIONS.md`: research choices and approval boundaries.
 - `docs/RESEARCH.md`: technical research notes.
 - `docs/DSL.md`: typed causal RASP DSL specification (milestone 1).
+- `docs/TRACR.md`: optional Tracr backend capability report (milestone 3).
 - `docs/AUTOMATION.md`: inherited setup and security runbook.
 
 Run `bash project/check.sh` for project tests and `python3 -m unittest discover -s automation/tests -v` for generic automation checks. The initial implementation is only a package skeleton. The first agent task is the typed causal RASP DSL. No live Tinker execution or paid experiments are authorized.
