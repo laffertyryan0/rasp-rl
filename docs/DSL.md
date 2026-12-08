@@ -243,6 +243,17 @@ invariance, and adversarial verifier cases (invalid programs, malformed
 inputs, overflow, non-finite floats, dense-selector workspace and step
 limits).
 
+## Backend feasibility (milestone 3)
+
+The v0.1 surface is not tied to a compiler backend.
+`src/rasp_r1/backends/tracr_spike.py` provides a fail-closed Tracr capability
+report, JSON-serializable execution plans and a differential conformance
+harness.  Tracr/JAX/Haiku are not installed in the development environment, so
+no compilation or compiled equivalence is claimed.  See
+`docs/TRACR_FEASIBILITY.md` for the supported-subset expectations, numerical
+contract, shape restrictions and the exact steps needed to resume with a
+pinned Tracr stack.
+
 ## Future representation
 
 The v0.1 AST is the bounded executable surface, not the final model IR.
